@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>点一下咚</title>
+<meta name="description" content="手机竖屏互动小游戏：动漫风格的帅哥穿着皮夹克在夜间健身房邀请陈雪一起健身，答应后他脱掉夹克和背心。之后可以按胸肌、点腹肌弹音阶，点「咚」他会壁咚怼脸，点「让他认错」他会跪下道歉，表情会跟着台词变，主要台词有男声配音。Anime style gym date tap toy with bouncy pecs and playable abs.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap">
+<style>
+:root{--ink:#17141b;--hot:#ff6f52;--paper:#fffaf4;--show:"ZCOOL QingKe HuangYou","PingFang SC","Noto Sans CJK SC",sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--ink);color:var(--paper);font:16px/1.4 "PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+[hidden]{display:none!important}
+#stage{position:relative;overflow:hidden;height:100%;width:100%;max-width:54vh;justify-self:center;background:#2c2932}
+#bg{position:absolute;inset:-6%;background:url(gym.jpg) 50% 30%/cover}
+#floor{position:absolute;inset:-6%;background:url(floor.jpg) 50% 50%/cover;opacity:0}#floor i{position:absolute;left:14%;right:14%;bottom:12%;height:26%;background:radial-gradient(closest-side,#050407d9,#05040700)}
+#boom{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-family:var(--show)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;pointer-events:none}
+h1{margin:0;font:400 27px/1.05 var(--show)}header p{margin:4px 0 0;font-size:14px}
+.btns{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.btns button{pointer-events:auto;min-height:44px;padding:0 14px;border-radius:22px;background:#17141bd9;font-size:14px}
+#say{position:absolute;left:50%;bottom:16px;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--paper);color:var(--ink);padding:10px 18px;border-radius:20px;font-size:18px;font-weight:600;text-align:center;text-wrap:balance;pointer-events:none}
+#say.in{animation:in .28s cubic-bezier(.2,1.8,.5,1)}@keyframes in{from{scale:.5;opacity:0}}
+.w{position:absolute;translate:-50% -50%;font:400 46px/1 var(--show);color:var(--hot);-webkit-text-stroke:7px var(--paper);paint-order:stroke fill;pointer-events:none;animation:w .8s ease-out forwards}
+@keyframes w{0%{transform:scale(.3)}30%{transform:translateY(-30px) scale(1.15) rotate(-6deg);opacity:1}100%{transform:translateY(-80px);opacity:0}}
+footer{display:flex}footer button{height:calc(92px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+#dong{flex:1;background:var(--hot);font:400 64px/1 var(--show);box-shadow:inset 0 8px 0 #ffa88f}
+#kn{flex:0 0 36%;max-width:220px;background:#35303c;font:400 26px/1 var(--show);box-shadow:inset 0 8px 0 #57505f}#kn:active{background:#262229}
+#dong.txt{font-size:36px}#dong:active{background:#e85639;box-shadow:inset 0 8px 0 #b93a22}#dong:disabled{background:#8d4a3e;box-shadow:none;cursor:default}
+#dong:focus-visible{outline-offset:-8px}
+.keys{position:absolute;left:16px;bottom:80px;display:flex;gap:8px;opacity:0;pointer-events:none}.keys:focus-within{opacity:1}.keys button{min-height:44px;padding:0 12px;border-radius:22px;background:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.w{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="stage">
+<div id="bg"></div><div id="floor"><i></i></div>
+<svg id="boom" viewBox="0 0 400 660" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="crack" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><text x="200" y="330" text-anchor="middle" font-size="400" fill="#ff6f52" stroke="#17141b" stroke-width="12" paint-order="stroke">咚</text></svg>
+<canvas id="cv" role="img" aria-label="动漫帅哥，可以点胸肌、腹肌、肩膀和脸"></canvas>
+<header><div id="ttl"><h1>点一下咚</h1><p>已经咚了 <b id="n">0</b> 次</p></div><div class="btns"><button id="snd" aria-pressed="true">声音：开</button><button id="re">重来</button></div></header>
+<div class="keys"><button id="kL">按左胸</button><button id="kR">按右胸</button><button id="kA">弹腹肌</button></div>
+<div id="say" role="status">他在换鞋，马上来</div>
+</main>
+<footer><button id="dong" class="txt" disabled>加载中</button><button id="kn" hidden>让他认错</button></footer>
+<script>
+{
+const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],calm=matchMedia('(prefers-reduced-motion:reduce)');
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ss=(a,b,v)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u)};
+// 台词。V 是 voice.mp3 里每句的 [开始秒, 时长]，后 8 句还没有录音，只出字幕
+const L=["陈雪，要不要和我一起健身？", "陈雪，你快来摸摸，我最近练得好不好。", "陈雪，看着我。", "躲什么？不是你让我过来的吗？", "近吗？我觉得，还行。", "今天跟我练，不许偷懒。", "墙没事。你呢？", "怎么样，练得不错吧？", "它自己会动，不怪我。", "刚练完胸，手感不错吧？", "服不服？", "别闹，好痒。陈雪，你故意的吧？", "八块，一块都没少。", "节奏感，还不错嘛。", "再闹，我就要笑场了。", "戳脸，可不算健身。", "没脸红，灯照的。", "手别停，去举铁。", "陈雪，我错了。昨天偷懒，没去健身。", "别笑，好多人看着呢。", "地板有点凉，能起来了吗？", "我自己加练，五十个俯卧撑。", "这可是你说的，不许反悔。", "肩膀硬吧？练出来的。", "嘶，轻点捏。", "再往左一点，对，就那儿。", "手劲不小啊，陈雪。", "二头肌，随便戳。", "胳膊不是橡皮泥啊。"];
+const V=[[0.25, 2.44], [3.04, 2.95], [6.34, 1.43], [8.12, 2.92], [11.39, 2.29], [14.03, 1.98], [16.36, 1.95], [18.66, 1.65], [20.66, 1.87], [22.88, 2.063]];
+// 每句配的表情：头、头发、脖子固定不动，只换五官。0 微笑 1 大笑 4 严肃 5 惊讶 6 眨眼
+const EM=[0,0,4,4,0,4,0,0,5,0,1,1,0,1,1,5,5,4,4,4,5,4,1,0,5,1,1,0,4];
+const ask=L[0],come=L[1],lines={dong:L.slice(2,7),pec:L.slice(7,11),abs:L.slice(11,15),face:L.slice(15,18),sorry:L[18],kneel:L.slice(19,22),up:L[22],sh:L.slice(23,27),arm:L.slice(25)};
+
+// 声音
+let ac,on=true;
+const audio=()=>{if(!on)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume().catch(()=>{})}catch(e){return null}return ac};
+function tone(f0,f1,dur,type,vol,wob){const c=audio();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;if(performance.now()<talkEnd)vol*=.35;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ if(wob){const l=c.createOscillator(),m=c.createGain();l.frequency.value=13;m.gain.value=wob;l.connect(m).connect(o.frequency);l.start(t);l.stop(t+dur)}
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur)}
+const swish=()=>{const c=audio();if(!c)return;const n=c.sampleRate*.35|0,q=c.createBuffer(1,n,c.sampleRate),d=q.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(i/n*Math.PI)*.4;const o=c.createBufferSource(),f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;o.buffer=q;o.connect(f).connect(c.destination);o.start()};
+const notes=[262,294,330,392,440,523,587,659],buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+// 表情切换：两种表情之间有 5 张补出来的中间脸；正在变的时候来了新表情，就排到下一个
+let cur=0,prv=0,mix=1,want=0,mixT=.42,blinkAt=0,emoT;const emo=k=>{want=k;if(mix>=1&&k!=cur){prv=cur;cur=k;mix=0}};
+const mids={};
+let sayT;
+const say=s=>{const b=$('say');b.hidden=false;b.textContent=s;b.classList.remove('in');void b.offsetWidth;b.classList.add('in');clearTimeout(sayT);speak(s);const q=EM[L.indexOf(s)];if(q!=null&&st!=1){emo(q);clearTimeout(emoT);emoT=setTimeout(()=>emo(0),dur(s)+900)}if(s!=ask&&s!=come)sayT=setTimeout(()=>b.hidden=true,Math.max(2600,dur(s)+500));return dur(s)};
+const word=(s,x,y)=>{const e=document.createElement('span');e.className='w';e.textContent=s;e.style.left=x+'px';e.style.top=y+'px';$('stage').append(e);setTimeout(()=>e.remove(),800)};
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+$('crack').innerHTML=Array.from({length:14},(_,k)=>{let a=k/14*6.28,x=200,y=230,d='M'+x+' '+y;for(let j=0;j<5;j++){a+=(rnd()-.5)*.8;const q=40+rnd()*50;x+=Math.cos(a)*q;y+=Math.sin(a)*q;d+='L'+x.toFixed()+' '+y.toFixed()}return`<path d="${d}"/>`}).join('');
+
+// 人声：amp 是当前音量，用来动嘴
+let clip=null,src=null,an=null,amp=0,talkEnd=0;
+const raw=fetch('voice.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+const decode=async()=>{if(clip)return clip;const c=audio(),b=await raw;if(!c||!b)return;return clip=clip||await new Promise((ok,no)=>c.decodeAudioData(b.slice(0),ok,no))};
+const hush=()=>{if(src){try{src.g.gain.setTargetAtTime(0,ac.currentTime,.03);src.o.stop(ac.currentTime+.12)}catch(e){}src=null}talkEnd=0};
+let turn=0;
+async function speak(s){const i=L.indexOf(s),me=++turn;hush();if(!V[i]||!on)return;const[a,d]=V[i];talkEnd=performance.now()+d*1000+200;
+ try{const b=await decode();if(!b||me!=turn||!on)return;const c=ac;if(!an){an=c.createAnalyser();an.fftSize=512;an.connect(c.destination)}
+  const o=c.createBufferSource(),g=c.createGain();g.gain.value=1.15;o.buffer=b;o.connect(g).connect(an);o.start(0,a,d+.1);src={o,g}}catch(e){}}
+const dur=s=>(on&&V[L.indexOf(s)]||[0,1.7])[1]*1000;
+const wave=new Uint8Array(512),level=()=>{if(!an||performance.now()>talkEnd)return 0;an.getByteTimeDomainData(wave);let q=0;for(const x of wave)q+=(x-128)**2;return clamp((Math.sqrt(q/512)/128-.015)*6)};
+
+// 弹簧
+const S=(t,k,d)=>({x:t,v:0,t,k,d}),step=(s,dt)=>{if(calm.matches){s.x=s.t;s.v=0;return}s.v+=((s.t-s.x)*s.k-s.v*s.d)*dt;s.x+=s.v*dt};
+const pec={L:S(1,330,9),R:S(1,330,9)},drop={L:S(0,260,8),R:S(0,260,8)},zoom=S(0,170,17),wide=S(0,90,17),lx=S(0,120,16),ly=S(0,120,16),poke=S(0,420,12);
+// 坐标都是素材像素：正面图 912x1680，近景 1380x1882
+// 能戳能捏的地方：L、R 是左右整条胳膊，F 是脸。at 是手指按住的点，p 是力度，dx、dy 是被拉过去的距离
+const SH={};for(const k of['L','R','F'])SH[k]={p:S(0,300,11),dx:S(0,260,11),dy:S(0,260,11),at:[0,0],r:[90,100]};
+// 胳膊的中线：肩、肘、腕、手（左边的，右边镜像），w 是粗细
+const ARM={stand:{pts:[[172,540],[118,800],[80,1090],[78,1380]],w:[125,92,80,95],mid:456.5},kneel:{pts:[[128,960],[95,1230],[245,1530]],w:[165,135,110],mid:486}};
+const dent=(o,h)=>{if(Math.abs(h.p.x)+Math.abs(h.dx.x)+Math.abs(h.dy.x)>.01)bulge(o,h.at[0],h.at[1],h.r[0],h.r[1],-h.p.x,h.dx.x,h.dy.x)};
+const shWarp=o=>{dent(o,SH.L);dent(o,SH.R)};
+const AB=[[407,935],[520,935],[410,838],[514,838],[408,762],[518,762],[410,692],[518,692]].map(([x,y])=>({x,y,s:S(0,520,13),g:0}));
+let st=-1,T=0,cue=0,close=0,count=0,shake=0,boom=0,timers=[],pops={};
+const later=(f,ms)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]};
+const pop=(k,big)=>{clearTimeout(pops[k]);pec[k].t=big;pec[k].v+=6;drop[k].v+=(k=='L'?-1:1)*140;tone(130,300,.5,'triangle',.4,50);pops[k]=setTimeout(()=>pec[k].t=1,big>1.45?560:240)};
+
+function dong(){
+ clear();$('n').textContent=++count;audio();close=1;pec.L.t=pec.R.t=1;wide.t=0;zoom.t=0;
+ if(zoom.x>.5)zoom.x=.75;
+ later(()=>{tone(150,38,.45,'sine',.9);tone(90,30,.2,'square',.25);buzz([60,30,90]);boom=1;shake=calm.matches?0:18;emo(4);clearTimeout(emoT);zoom.t=1;zoom.v=9;later(()=>{const d=say(pick(lines.dong));later(chest,Math.max(2500,d+600))},420)},90)}
+function chest(){clear();wide.t=1;
+ later(()=>duang('L'),420);later(()=>{duang('R');later(()=>{const d=say(pick(lines.pec));later(front,Math.max(1900,d+500))},350)},620);
+ later(()=>pop('L',1.35),1250);later(()=>pop('R',1.35),1420)}
+function front(){clear();close=0;zoom.t=0;later(()=>{wide.t=0;},500)}
+const duang=k=>{pop(k,1.6);const p=toScreen(k);word('DUANG',clamp(p[0],95,W-95),p[1]);buzz(30)};
+const jab=k=>{pop(k,1.5);const p=toScreen(k);word('弹！',p[0],p[1]);buzz(20);const d=performance.now()>talkEnd&&Math.random()<.6?say(pick(lines.pec)):Math.max(0,talkEnd-performance.now());if(close){clear();later(front,Math.max(2600,d+500))}};
+let tick=0,last=-1,met=false;
+const hitAb=i=>{if(i==last)return;if(performance.now()>talkEnd){emo(1);clearTimeout(emoT);emoT=setTimeout(()=>emo(0),1400)}last=i;const a=AB[i];a.s.v=-9;a.g=1;tone(notes[i],notes[i]*.995,.5,'triangle',.45);tone(notes[i]*2,notes[i]*2,.18,'sine',.15);buzz(12);if(++tick%6==1&&performance.now()>talkEnd)say(pick(lines.abs))};
+const face=(x,y)=>{pk=[x,y];poke.v=9;tone(500,760,.18,'sine',.3);const d=say(pick(lines.face));if(close){clear();later(chest,d+500)}};
+let pk=[0,0];
+
+let filmGo=false;
+const loadFilm=()=>{if(filmGo)return;filmGo=true;Promise.all(Array.from({length:FN},(_,i)=>i==50?0:new Promise((ok,no)=>{const m=new Image;m.onload=()=>{film[i]=m;(m.decode?m.decode().catch(()=>{}):Promise.resolve()).then(ok)};m.onerror=no;m.src='f'+String(i).padStart(2,'0')+'.webp'}))).then(()=>film.ready=true).catch(()=>{filmGo=false;setTimeout(loadFilm,1500)})};
+const enter=()=>{met=true;audio();invite()};
+let K=0,ks=0;const kfr={};
+const DN=4,UP=2.5,LEAD=.85;
+$('kn').onclick=()=>{if(st!=2)return;audio();clear();clearTimeout(emoT);hush();close=0;zoom.t=wide.t=0;pec.L.t=pec.R.t=1;st=3;K=0;emo(4);$('say').hidden=true;$('kn').hidden=true;$('dong').disabled=true;$('dong').className='txt';$('dong').textContent='他在反省'};
+const kneeled=()=>{st=4;K=0;tone(110,55,.18,'sine',.5);$('dong').disabled=false;$('dong').textContent='原谅他';say(lines.sorry)};
+const forgive=()=>{st=5;K=0;clearTimeout(emoT);$('say').hidden=true;$('dong').disabled=true;$('dong').textContent='起来吧'};
+const stood=()=>{st=2;K=0;$('dong').disabled=false;$('dong').className='';$('dong').textContent='咚';$('kn').hidden=false;say(lines.up)};
+$('dong').onclick=()=>{if(st==2)dong();else if(st==4)forgive();else if(!met)enter();else if(!st){audio();emo(4);clearTimeout(emoT);st=1;T=0;cue=0;hush();$('say').hidden=true;$('dong').disabled=true;$('dong').textContent='等我一下';tone(300,520,.15,'triangle',.3)}};
+const invite=()=>{clear();$('kn').hidden=true;K=0;st=0;T=0;close=0;for(const s of[zoom,wide])s.t=0;emo(0);count=0;$('n').textContent=0;$('dong').disabled=false;$('dong').className='txt';$('dong').textContent='好啊，一起练';say(ask)};
+function ready(){$('kn').hidden=false;st=2;T=0;$('dong').disabled=false;$('dong').className='';$('dong').textContent='咚';pop('L',1.3);later(()=>pop('R',1.3),160);say(come)}
+$('re').onclick=()=>{if(st>=0)enter()};
+$('snd').onclick=()=>{on=!on;$('snd').textContent='声音：'+(on?'开':'关');$('snd').setAttribute('aria-pressed',on);if(on)tone(440,660,.15,'triangle',.3);else hush()};
+const wait=()=>st>2||st<2&&(st==0&&(met?performance.now()>talkEnd&&say(ask):enter()),true);
+$('kL').onclick=()=>wait()||jab('L');$('kR').onclick=()=>wait()||jab('R');$('kA').onclick=()=>{if(!wait()&&!close)hitAb((last+1)%8)};
+
+// 画面：每个图层是一张网格，按压和弹跳靠移动网格顶点
+const cv=$('cv');let gl,prog,loc,tex={},W=1,H=1,F={k:1,x:0,y:0};
+const NX=36,NY=60,verts=new Float32Array((NX+1)*(NY+1)*5),idx=[];
+for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+NX+1;idx.push(a,a+1,b,a+1,b+1,b)}
+const names={bare:[912,1680],coat:[912,1680],legs:[912,1743]},img={};for(const i of[0,1,4,5,6])names['e'+i]=[558.8,437.8];
+const faceSize=[558.8,437.8];
+const HX=151.8,HY=17.9,FN=61,film=[];let filmOn=-1,kOn='',kBodyOn=false;
+function setup(){
+ gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:true});if(!gl)throw Error('webgl');
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+ prog=gl.createProgram();
+ gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec2 p,q;attribute float l;uniform vec2 r;varying vec2 v;varying float L;void main(){v=q;L=l;gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,0.,1.);}'));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;uniform float a;uniform float e;varying vec2 v;varying float L;void main(){vec4 c=texture2D(t,v);if(e>0.)c*=1.-smoothstep(e-.06,e,v.y);gl_FragColor=vec4(min(c.rgb*L,vec3(c.a)),c.a)*a;}'));
+ gl.linkProgram(prog);gl.useProgram(prog);
+ loc=Object.fromEntries(['r','t','a','e'].map(n=>[n,gl.getUniformLocation(prog,n)]));
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ [['p',2,0],['q',2,8],['l',1,16]].forEach(([n,s,o])=>{const i=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,20,o)});
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ kOn='';kBodyOn=false;filmOn=-1;for(const q of slots)q.key='';for(const n of[...Object.keys(names),'film','kf','kbody','mid0','mid1']){tex[n]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex[n]);if(img[n])gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img[n]);
+  for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
+}
+// ox,oy,s：图层在身体坐标里的位置和缩放
+function draw(n,cam,warp,alpha=1,ox=0,oy=0,s=1,end=0){
+ const[w,h]=names[n]||(n[0]=='k'?[440,936]:n[0]=='m'?faceSize:[780,780]),o=[0,0,1];let k=0;
+ for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const u=i/NX,v=j/NY;o[0]=ox+u*w*s;o[1]=oy+v*h*s;o[2]=1;warp&&warp(o);
+  verts[k++]=o[0]*cam.k+cam.x;verts[k++]=o[1]*cam.k+cam.y;verts[k++]=u;verts[k++]=v;verts[k++]=o[2]}
+ gl.bindTexture(gl.TEXTURE_2D,tex[n]);gl.uniform1f(loc.a,alpha);gl.uniform1f(loc.e,end);
+ gl.bufferData(gl.ARRAY_BUFFER,verts,gl.DYNAMIC_DRAW);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0)}
+// 以 (cx,cy) 为中心鼓起，m>0 变大，m<0 压扁，顺带加明暗
+function bulge(o,cx,cy,rx,ry,m,dx=0,dy=0){const x=(o[0]-cx)/rx,y=(o[1]-cy)/ry,q=x*x+y*y;if(q>=1)return;const g=(1-q)*(1-q);
+ o[0]+=(o[0]-cx)*m*g+dx*g;o[1]+=(o[1]-cy)*m*g+dy*g;o[2]*=1+m*g*(.06-.5*y-.25*x)}
+let br=0,now0=0;
+// 各表情嘴唇的位置（身体坐标）
+const MO={0:[464,293],1:[462,288],4:[464,296],5:[464,298],6:[464,293]};
+function bodyWarp(o){
+ if(amp>.02){const q=ss(0,1,mix),m=[MO[prv][0]+(MO[cur][0]-MO[prv][0])*q,MO[prv][1]+(MO[cur][1]-MO[prv][1])*q];bulge(o,m[0],m[1]+17,54,34,0,0,13*amp);bulge(o,m[0],m[1]-9,34,16,0,0,-2*amp)}
+ o[1]-=br*3*(1-ss(500,980,o[1]))}
+function chestWarp(o){shWarp(o);const s=pec.L.x-1,t=pec.R.x-1;
+ bulge(o,345,565,175,165,s*1.5+br*.02,drop.L.x*.5,s*26);bulge(o,577,565,175,165,t*1.5+br*.02,drop.R.x*.5,t*26);
+ for(const a of AB)if(a.g>0||Math.abs(a.s.x)>.002){bulge(o,a.x,a.y,78,62,a.s.x);const q=((o[0]-a.x)/60)**2+((o[1]-a.y)/46)**2;if(q<1)o[2]*=1+a.g*.3*(1-q)}
+ bodyWarp(o)}
+const headWarp=o=>{dent(o,SH.F);bodyWarp(o)};
+// 脱衣动作：61 帧，每个关键姿势之间的秒数
+const KD=[.38,.3,.32,.32,.3,.36,.32,.26,.26,.32,.36,.3,.2,.32,.26],KT=[0];for(const d of KD)KT.push(KT[KT.length-1]+d);
+const END=KT[15],T0=.45;
+const frameAt=t=>{let i=0;while(i<14&&t>=KT[i+1])i++;const f=Math.round((i+clamp((t-KT[i])/KD[i]))*4);return f==50?51:f};
+const dressZoom=()=>st==1?ss(T0-.35,T0+.35,T)*(1-ss(T0+END+.2,T0+END+.6,T)):0;
+const raise=()=>st==1?ss(T0+KT[9]-.1,T0+KT[10]+.05,T)*(1-ss(T0+KT[13]-.02,T0+KT[13]+.28,T)):0;
+const mixv=(a,b,t)=>a+(b-a)*t;
+// 三个机位：全身、怼脸、胸前；k 是倍率，(x,y) 是画面中心对准的身体坐标
+function cameras(){
+ hq=st==3?ss(LEAD+.3,LEAD+3.3,K):st==4?1:st==5?1-ss(.1,1.9,K):0;
+ const f=Math.max(W/870,H/1790),dz=dressZoom(),rz=raise(),pz=st==3?ss(0,.8,K):st==4?1:st==5?1-ss(UP+.15,UP+.85,K):0,bt=topY(2697),kc=mixv((H-90)/2700,(H-150)/(bt-topY(120)),hq),kd=mixv(f,Math.max(.8*f,.75*H/1320),dz),ka=mixv(kd,.72*f,rz),kf=ka*Math.pow(kc/ka,pz),top=mixv(mixv(mixv(110*f,Math.max(110*f,H-1320*kd),dz),0,rz),H-mixv(72,86,hq)-bt*kc,pz); // 动作帧只画到大腿，放下手时让下边缘落在画面外
+ const A={k:kf,x:456,y:(H/2-top)/kf},C={k:W/365,x:466,y:238+(H*.06)/(W/365)},D={k:W/660,x:460,y:500};
+ const m=clamp(wide.x,-.05,1.05),z=clamp(zoom.x,-.12,1.12),B={k:C.k*Math.pow(D.k/C.k,m),x:mixv(C.x,D.x,m),y:mixv(C.y,D.y,m)};
+ const k=A.k*Math.pow(B.k/A.k,z);
+ // 焦点按倍率插值，推近时脸不会甩出画面
+ const q=Math.abs(1/B.k-1/A.k)<1e-6?z:(1/k-1/A.k)/(1/B.k-1/A.k),x=mixv(A.x,B.x,q),y=mixv(A.y,B.y,q);
+ F.k=k;F.x=W/2-x*k-lx.x*6*clamp(z);F.y=H/2-y*k;
+ if(shake>.2){F.x+=Math.sin(now0*.09)*shake;F.y+=Math.cos(now0*.11)*shake}
+}
+function toScreen(k){const p=k=='L'?[345,520]:[577,520];return[p[0]*F.k+F.x,p[1]*F.k+F.y]}
+const faceTex=(u,slot)=>{const n=Math.round(u);if(n<=0)return'e'+prv;if(n>=6)return'e'+cur;const lo=Math.min(prv,cur),key=''+lo+Math.max(prv,cur)+(prv==lo?n:6-n),m=mids[key];if(!m)return null;
+ if(slot.key!=key){gl.bindTexture(gl.TEXTURE_2D,tex[slot.n]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,m);slot.key=key}return slot.n};
+const slots=[{n:'mid0'},{n:'mid1'}];
+// 跪姿：头图放大 KS 倍后，脖子对准跪姿身体；身体用同一套晃动，头颈不会错开
+const KS=1.62,KX=469-451.7*KS,KY=734-338*KS;
+// 俯视：hq 从 0 到 1，头离镜头近所以变大，越往脚下越小、越短
+let hq=0;
+const topY=y=>{const v=(y-200)/2500;return 200+2500*(1-.2*hq)*((1+.24*hq)*v-.31*hq*v*v)};
+const topWarp=o=>{if(!hq)return;const v=(o[1]-200)/2500,s=1+hq*(.24-.62*v);o[0]=462+(o[0]-462)*s;o[1]=topY(o[1])};
+// 俯视时头收小一些，脖子根部保持和身体一样宽
+const HS=.8,NB=[148,152,156,161,165,171,177,183,189,195,203,212,222,232,242,251,259,267,274,281,286,290,295,299,302,306,309,312,315,317,320,321,323,323,323,322,319,317,314,310,306,302,298,295,292,290,288,287,285,284,283,281,280,280,279,278,278,278,278,277,277,277,277,277,277];
+let kfi=64;
+const frameWarp=o=>{const b=(NB[kfi]-12)*2.944+20,q=1-(1-HS)*hq,z=1-ss(b-70,b+25,o[1]);o[0]=462+(o[0]-462)*(1-(1-q)*z);if(o[1]<b)o[1]=b-(b-o[1])*q;topWarp(o)};
+const kneelHead=o=>{headWarp(o);{const q=1-(1-HS)*hq,z=1-ss(316,356,o[1]);o[0]=451.7+(o[0]-451.7)*(1-(1-q)*z);if(o[1]<356)o[1]=356-(356-o[1])*q}o[0]=o[0]*KS+KX;o[1]=o[1]*KS+KY;topWarp(o)};
+const kneelWarp=o=>{shWarp(o);o[0]=(o[0]-KX)/KS;o[1]=(o[1]-KY)/KS;const l=o[2],m=amp;amp=0;bodyWarp(o);amp=m;o[0]=o[0]*KS+KX;o[1]=o[1]*KS+KY;o[2]=l;topWarp(o)};
+const heads=(a,cam=F,hw=headWarp)=>{const u=ss(0,1,mix)*6,i=Math.floor(u),A=faceTex(i,slots[i%2]),B=faceTex(i+1,slots[(i+1)%2]),v=u-i;
+ if(mix>=1)return draw('e'+cur,cam,hw,a,HX,HY);
+ if(A&&B){draw(A,cam,hw,a,HX,HY);if(v>.02)draw(B,cam,hw,a*v,HX,HY)}
+ else{const q=clamp(mix);draw('e'+prv,cam,hw,a*clamp(2*(1-q)),HX,HY);draw('e'+cur,cam,hw,a*clamp(q*2),HX,HY)}};
+
+// 跪下、跪着、站起来
+const put=(n,im)=>{gl.bindTexture(gl.TEXTURE_2D,tex[n]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)};
+function kneelDraw(){
+ const stand=st==3?1-ss(.75,1,K):st==5?ss(UP+.05,UP+.25,K):0,hold=st==4?1:st==3?ss(LEAD+DN,LEAD+DN+.3,K):st==5?1-ss(0,.25,K):0;
+ const i=st==3?Math.round(64*clamp((K-LEAD)/DN)):st==5?Math.round(64*(1-clamp(K/UP))):64,at=[-215,-5.3,2.944];
+ if(stand>0){draw('legs',F,topWarp,stand,0,1080);draw('bare',F,chestWarp,stand);heads(stand)}
+ if(stand<1&&hold<1&&kfr[i]){if(kOn!==i){put('kf',kfr[i]);kOn=i}kfi=i;draw('kf',F,frameWarp,1-stand,...at)}
+ if(hold>0&&kfr.body){if(!kBodyOn){put('kbody',kfr.body);kBodyOn=true}draw('kbody',F,kneelWarp,hold,...at);heads(hold,F,kneelHead)}
+}
+let t0=0;
+function frame(now){
+ let left=Math.min(.05,(now-t0)/1000);t0=now;now0=now;
+ if(st==1&&film.ready){T+=calm.matches?9:left;const c=[0,KT[2],KT[3],KT[5],KT[9],KT[11],KT[13]];while(T-T0>c[cue]){cue++;swish()}if(T>T0+END+.62)ready()}
+ if(st>2&&kfr.ready){K+=calm.matches&&st!=4?9:left;if(st==3&&K>LEAD+DN+.35)kneeled();else if(st==5&&K>UP+.9)stood()}
+ mix=Math.min(1,mix+left/(calm.matches?.001:mixT));if(mix>=1&&want!=cur){if(cur==6){prv=6;cur=0;mix=0;mixT=.13}else{mixT=.42;emo(want)}}
+ if(cur==0&&want==0&&mix>=1&&now>blinkAt&&mids['063']&&!calm.matches){blinkAt=now+2200+Math.random()*3000;mixT=.09;prv=0;cur=6;mix=0;want=0}else if(mix>=1&&cur!=6&&want==cur)mixT=.42;
+ for(;left>0;left-=.008){const dt=Math.min(.008,left);
+  for(const s of[pec.L,pec.R,drop.L,drop.R,zoom,wide,lx,ly,poke])step(s,dt);
+  for(const k in SH)for(const n in SH[k])step(SH[k][n],dt);
+  for(const a of AB){step(a.s,dt);a.g=Math.max(0,a.g-dt*3)}
+  shake*=Math.exp(-7*dt)}
+ amp+=(level()-amp)*.45;
+ if(!close)boom=Math.max(0,boom-.04);
+ br=calm.matches?0:Math.sin(now/900);
+ const d=Math.min(devicePixelRatio||1,2.5),w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!=Math.round(w*d)||cv.height!=Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}W=w;H=h;
+ gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(loc.r,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ cameras();
+ const t=T-T0,go=st==1&&t>0;
+ if(st>2)kneelDraw();
+ else if(!go||t<.2){const b=st==2?'bare':'coat';draw(b,F,st==2?chestWarp:bodyWarp);heads(1)}
+ if(go){const out=ss(END+.1,END+.38,t),a=ss(0,.2,t),i=frameAt(t);
+  if(t<END+.38){
+   if(filmOn!=i&&film[i]){gl.bindTexture(gl.TEXTURE_2D,tex.film);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,film[i]);filmOn=i}
+   const g=ss(0,.9,t),s=mixv(1.83,1.73,g);
+   if(a>=1||t>.2)draw('legs',F,null,1,0,1080);draw('film',F,null,a,mixv(-279.1,-245.1,g),mixv(-13,1,g),s,raise()>.02?mixv(1.08,.934,raise()):0)}
+  if(out>0){draw('bare',F,chestWarp,out);heads(out)}}
+ $('boom').style.opacity=boom;$('ttl').style.opacity=1-Math.max(ss(.2,.6,zoom.x),raise());
+ $('bg').style.transform=`translate(${lx.x*-6}px,${-22*hq}%) scale(${1+.25*clamp(zoom.x,0,1.2)+.3*hq})`;
+ $('floor').style.opacity=ss(.15,.75,hq);$('floor').style.transform=`translate(${lx.x*-8}px,${18*(1-hq)}%)`;
+ requestAnimationFrame(frame)}
+
+// 点击：把手指位置换算回素材坐标
+const inv=(c,x,y)=>[(x-c.x)/c.k,(y-c.y)/c.k],inE=(p,x,y,a,b)=>((p[0]-x)/a)**2+((p[1]-y)/b)**2<1;
+const abAt=p=>{let b=-1,m=62*62;AB.forEach((a,i)=>{const d=(p[0]-a.x)**2+(p[1]-a.y)**2;if(d<m){m=d;b=i}});return b};
+let mode=0,pt=[0,0],pinT=0;
+// 俯视变形的反算：屏幕上的点 → 变形前的身体坐标、头图坐标
+const unTop=p=>{if(!hq)return p;let a=-400,b=3000;for(let i=0;i<30;i++){const m=(a+b)/2;topY(m)<p[1]?a=m:b=m}return[462+(p[0]-462)/(1+hq*(.24-.62*(a-200)/2500)),a]};
+const unHead=p=>{const x=(p[0]-KX)/KS,y=(p[1]-KY)/KS,q=1-(1-HS)*hq,Y=y<356?356-(356-y)/q:y,z=1-ss(316,356,Y);return[451.7+(x-451.7)/(1-(1-q)*z),Y]};
+const armAt=p=>{const A=st==4?ARM.kneel:ARM.stand;for(const k of['L','R']){const x=k=='L'?p[0]:2*A.mid-p[0];for(let i=0;i<A.pts.length-1;i++){const[a,b]=A.pts[i],[c,d]=A.pts[i+1],t=clamp(((x-a)*(c-a)+(p[1]-b)*(d-b))/((c-a)**2+(d-b)**2)),w=A.w[i]+(A.w[i+1]-A.w[i])*t;
+  if(Math.hypot(x-a-(c-a)*t,p[1]-b-(d-b)*t)<w)return{k,r:[w*1.12,w*1.25],top:i==0&&t<.45}}}return null};
+let armTop=false;
+const grab=(k,p,rr,raw)=>{mode='s'+k;pt=raw;pinT=performance.now();const h=SH[k];h.at=p;h.r=rr;h.p.t=k=='F'?.42:.45;h.p.v=5;tone(k=='F'?420:260,k=='F'?300:170,.12,'triangle',.3);buzz(15);if(close)clear();if(performance.now()>talkEnd||k=='F'){emo(5);clearTimeout(emoT);emoT=setTimeout(()=>emo(0),2500)}};
+const letGo=()=>{const k=mode[1],h=SH[k],long=performance.now()-pinT>260;h.p.t=h.dx.t=h.dy.t=0;h.p.v-=long?7:4;tone(k=='F'?300:150,k=='F'?620:250,.22,'triangle',.3,25);word(long?'捏':'戳',clamp(spot[0],40,W-40),spot[1]-34);
+ let d=Math.max(0,talkEnd-performance.now());clearTimeout(emoT);emoT=setTimeout(()=>emo(0),900);if(d<=0)d=say(pick(k=='F'?(st==4?lines.kneel:lines.face):armTop?lines.sh:lines.arm));if(close){clear();later(k=='F'?chest:front,d+600)}};
+let spot=[0,0];
+const touch=(x,y)=>{const raw=inv(F,x,y),p=unTop(raw),f=st==4?unHead(p):p;spot=[x,y];if(inE(f,462,205,122,150)){grab('F',f,[62,58],raw);return true}const a=armAt(p);if(a){armTop=a.top;grab(a.k,p,a.r,raw);return true}return false};
+cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;audio();if(st==4){try{cv.setPointerCapture(e.pointerId)}catch(_){}if(touch(x,y))return;if(performance.now()>talkEnd){tone(500,760,.18,'sine',.25);say(pick(lines.kneel))}return}if(wait())return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ const p=inv(F,x,y);let k=0;pt=p;
+ if(inE(p,345,565,122,115))k='L';else if(inE(p,577,565,122,115))k='R';
+ if(k){mode=k;emo(5);clearTimeout(emoT);emoT=setTimeout(()=>emo(0),1500);clearTimeout(pops[k]);pec[k].t=.8;return}
+ {const i=abAt(p);if(i<0&&touch(x,y))return}
+ const i=abAt(p);if(i>=0){mode='A';last=-1;hitAb(i)}};
+cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;lx.t=clamp((x-W/2)/(W/2),-1,1);
+ if(mode&&mode[0]=='s'){const q=inv(F,x,y),h=SH[mode[1]];m=mode=='sF'?22:48,g=mode=='sF'&&st==4?1/KS/HS:1;h.dx.t=clamp((q[0]-pt[0])*.75*g,-m,m);h.dy.t=clamp((q[1]-pt[1])*.75*g,-m,m);spot=[x,y]}
+ if(mode=='A'){const i=abAt(inv(F,x,y));if(i>=0)hitAb(i)}};
+const up=()=>{if(mode&&mode[0]=='s')letGo();else if(mode=='L'||mode=='R')jab(mode);mode=0};
+cv.onpointerup=up;cv.onpointercancel=()=>{if(mode&&mode[0]=='s')letGo();else if(mode&&mode!='A')pec[mode].t=1;mode=0};
+cv.oncontextmenu=e=>e.preventDefault();
+
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',setup);
+let got=0;const total=Object.keys(names).length;
+Promise.all(Object.keys(names).map(n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{img[n]=i;$('dong').textContent=`加载中 ${++got}/${total}`;ok()};i.onerror=no;i.src=n+'.webp'})))
+ .then(()=>{setup();loadFilm();fetch('kneel.json').then(r=>r.json()).then(async d=>{for(const k in d){const m=new Image;m.src=d[k];await m.decode();kfr[k]=m}kfr.ready=true}).catch(()=>{});fetch('faces.json').then(r=>r.json()).then(async d=>{for(const k in d){const m=new Image;m.src=d[k];try{await m.decode();mids[k]=m}catch(e){}}}).catch(()=>{});st=0;$('say').hidden=true;$('dong').disabled=false;$('dong').textContent='进健身房';t0=performance.now();requestAnimationFrame(frame)})
+ .catch(()=>{$('say').textContent='没加载出来，刷新一下再试';$('dong').textContent='加载失败'});
+}
+</script>
+</body>
+</html>
